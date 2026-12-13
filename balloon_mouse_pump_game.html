@@ -1,0 +1,2396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Funkin' Steamboat Pump! (1928 Rhythm Edition)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Playful Cartoon Display Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow-x: hidden;
+            touch-action: manipulation;
+        }
+
+        /* Vintage 1928 Halftone Polka-Dot Background */
+        .bg-polka {
+            background-color: #e6e2d8;
+            background-image:
+                radial-gradient(#c7c1b2 2.5px, transparent 2.5px),
+                radial-gradient(#c7c1b2 2.5px, #e6e2d8 2.5px);
+            background-size: 36px 36px;
+            background-position: 0 0, 18px 18px;
+        }
+
+        /* Thick 1928 Ink Comic Borders & Hard Shadows */
+        .cartoon-box {
+            border: 4px solid #141311;
+            box-shadow: 0 6px 0 #141311;
+        }
+
+        .cartoon-btn {
+            transition: transform 0.06s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.06s ease;
+        }
+
+        .cartoon-btn:active {
+            transform: translateY(5px) scale(0.97);
+            box-shadow: 0 1px 0 #141311;
+        }
+
+        /* Animated Diagonal Stripes on Pressure Bar */
+        @keyframes stripeSlide {
+            0% { background-position: 0 0; }
+            100% { background-position: 40px 0; }
+        }
+
+        .gauge-stripes {
+            background-image: linear-gradient(
+                45deg,
+                rgba(255, 255, 255, 0.3) 25%,
+                transparent 25%,
+                transparent 50%,
+                rgba(255, 255, 255, 0.3) 50%,
+                rgba(255, 255, 255, 0.3) 75%,
+                transparent 75%,
+                transparent
+            );
+            background-size: 40px 40px;
+            animation: stripeSlide 0.8s linear infinite;
+        }
+
+        /* Pop-in Animation for Victory Modal */
+        @keyframes popIn {
+            0% { transform: scale(0.4) rotate(-6deg); opacity: 0; }
+            70% { transform: scale(1.06) rotate(2deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .animate-pop-in {
+            animation: popIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* 1928 Vintage Film Vignette & Subtle Flicker */
+        .film-vignette {
+            box-shadow: inset 0 0 70px rgba(20, 19, 17, 0.45);
+        }
+
+        @keyframes filmFlicker {
+            0%, 100% { opacity: 0.04; }
+            50% { opacity: 0.09; }
+        }
+
+        .film-flicker {
+            animation: filmFlicker 0.22s infinite;
+            background-image: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.15) 0px,
+                rgba(0, 0, 0, 0.15) 1px,
+                transparent 1px,
+                transparent 3px
+            );
+        }
+
+        /* FNF Receptor Hit Pulse */
+        @keyframes receptorPop {
+            0% { transform: scale(0.84); }
+            60% { transform: scale(1.12); }
+            100% { transform: scale(1); }
+        }
+        .receptor-hit {
+            animation: receptorPop 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+    </style>
+</head>
+<body class="bg-polka min-h-screen flex flex-col items-center justify-between p-2.5 sm:p-4 text-stone-950">
+
+    <!-- Top Header Bar: Title, Pop Counter, Combo & Audio/Music Toggles -->
+    <header class="w-full max-w-4xl flex flex-wrap items-center justify-between gap-2 z-10">
+        <!-- Title Badge -->
+        <div class="bg-stone-100 cartoon-box rounded-2xl px-3.5 py-1.5 flex items-center gap-2 transform -rotate-1">
+            <span class="text-2xl sm:text-3xl">🚢</span>
+            <h1 class="text-lg sm:text-2xl font-bold tracking-wide text-stone-950 drop-shadow-sm">
+                FUNKIN' STEAMBOAT PUMP! <span class="text-xs sm:text-sm font-semibold bg-stone-900 text-stone-100 px-2 py-0.5 rounded-lg align-middle">1928</span>
+            </h1>
+        </div>
+
+        <!-- Right Controls: Combo, Pops, Music Toggle, SFX Toggle -->
+        <div class="flex items-center gap-1.5 sm:gap-2.5">
+            <!-- Combo Counter -->
+            <div class="bg-stone-50 cartoon-box rounded-2xl px-3 py-1 flex items-center gap-1" title="Current Note Combo">
+                <span class="text-base sm:text-lg">🎵</span>
+                <span class="text-xs sm:text-sm font-bold text-stone-700">COMBO:</span>
+                <span id="comboCounter" class="text-base sm:text-lg font-bold text-stone-950 tabular-nums">0</span>
+            </div>
+
+            <!-- Pop Counter -->
+            <div class="bg-stone-50 cartoon-box rounded-2xl px-3 py-1 flex items-center gap-1" title="Total Mice Popped">
+                <span class="text-base sm:text-lg">💥</span>
+                <span class="text-xs sm:text-sm font-bold text-stone-700">POPS:</span>
+                <span id="popCounter" class="text-base sm:text-lg font-bold text-stone-950 tabular-nums">0</span>
+            </div>
+
+            <!-- Music Toggle -->
+            <button id="musicToggleBtn" onclick="toggleMusic()" class="cartoon-box cartoon-btn bg-stone-200 hover:bg-stone-300 rounded-2xl px-2.5 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-1" title="Toggle Background Music">
+                <span id="musicIcon">🎹</span>
+                <span id="musicText" class="hidden sm:inline">Beat: ON</span>
+            </button>
+
+            <!-- Beat Style Toggle (Hyper Chopped / 1928 Ragtime) -->
+            <button id="beatStyleBtn" onclick="toggleBeatStyle()" class="cartoon-box cartoon-btn bg-stone-200 hover:bg-stone-300 rounded-2xl px-2.5 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-1" title="Switch Background Track Style">
+                <span>⚡</span>
+                <span id="beatStyleText" class="hidden sm:inline">Hyper</span>
+            </button>
+
+            <!-- Custom MP3 File Loader ("03 Happy.mp3") -->
+            <label for="customAudioInput" id="customAudioBtn" class="cartoon-box cartoon-btn bg-stone-200 hover:bg-stone-300 rounded-2xl px-2.5 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-1 cursor-pointer" title="Load your MP3 file (e.g. 03 Happy.mp3) to play in the background">
+                <span>📂</span>
+                <span id="customAudioText" class="hidden sm:inline">Load MP3</span>
+            </label>
+            <input id="customAudioInput" type="file" accept="audio/*" class="hidden" onchange="handleCustomAudioUpload(event)">
+
+            <!-- Sound Toggle -->
+            <button id="soundToggleBtn" onclick="toggleSound()" class="cartoon-box cartoon-btn bg-stone-300 hover:bg-stone-400 rounded-2xl p-1.5 sm:p-2 text-base sm:text-lg leading-none" title="Mute / Unmute All Audio">
+                🔊
+            </button>
+        </div>
+    </header>
+
+    <!-- Pressure Gauge & Rhythm Accuracy Section -->
+    <section class="w-full max-w-4xl my-1.5 sm:my-2 z-10">
+        <div class="bg-stone-50 cartoon-box rounded-3xl p-2 sm:p-2.5">
+            <div class="flex flex-wrap justify-between items-center mb-1 px-1 gap-2">
+                <div class="flex items-center gap-2">
+                    <span id="statusEmoji" class="text-lg sm:text-xl">🎶</span>
+                    <span id="statusLabel" class="font-bold text-xs sm:text-base uppercase tracking-wider text-stone-700">
+                        Whistlin' & Chill
+                    </span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span id="accuracyText" class="font-bold text-xs sm:text-sm uppercase tracking-wider bg-stone-200 border-2 border-stone-900 rounded-xl px-2.5 py-0.5 text-stone-900">
+                        ACC: 100%
+                    </span>
+                    <span id="percentText" class="font-bold text-lg sm:text-xl tabular-nums text-stone-950">
+                        0%
+                    </span>
+                </div>
+            </div>
+            <!-- Progress Bar Track -->
+            <div class="w-full h-5 sm:h-6 bg-stone-300 rounded-full border-4 border-stone-950 overflow-hidden relative">
+                <div id="gaugeFill" class="h-full bg-stone-600 gauge-stripes transition-all duration-75 rounded-r-full" style="width: 0%;"></div>
+                <!-- Tick Marks -->
+                <div class="absolute inset-0 flex justify-between px-4 pointer-events-none opacity-35">
+                    <div class="w-0.5 h-full bg-stone-950"></div>
+                    <div class="w-0.5 h-full bg-stone-950"></div>
+                    <div class="w-0.5 h-full bg-stone-950"></div>
+                    <div class="w-0.5 h-full bg-stone-950"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Interactive Stage (HTML5 Canvas with Integrated FNF Note Highway + Steamboat Pump) -->
+    <main class="w-full max-w-4xl flex-1 flex items-center justify-center relative my-1">
+        <div id="canvasContainer" class="w-full h-[380px] sm:h-[450px] md:h-[480px] bg-stone-200 cartoon-box rounded-3xl relative overflow-hidden shadow-xl">
+            <canvas id="gameCanvas" class="w-full h-full block"></canvas>
+
+            <!-- Vintage 1928 Film Grain & Vignette Overlay -->
+            <div class="absolute inset-0 pointer-events-none film-vignette z-10"></div>
+            <div class="absolute inset-0 pointer-events-none film-flicker z-10"></div>
+
+            <!-- Start / Hint Overlay -->
+            <div id="startOverlay" class="absolute inset-0 bg-stone-950/45 backdrop-blur-[1px] flex flex-col items-center justify-center p-4 z-20">
+                <div class="bg-stone-100 cartoon-box rounded-3xl p-5 sm:p-6 max-w-md text-center animate-pop-in">
+                    <div class="text-4xl mb-2">🎺🐭🚢</div>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-stone-950 mb-1">1928 RHYTHM PUMP!</h2>
+                    <p class="text-sm sm:text-base text-stone-700 font-medium mb-4">
+                        Hit the scrolling arrows in time with the ragtime beat to pump air into Steamboat Willie until he <span class="font-bold text-stone-950">POPS at 100%</span>!
+                    </p>
+                    <div class="bg-stone-200 border-2 border-stone-900 rounded-2xl p-2.5 text-xs sm:text-sm font-bold text-stone-800 mb-4">
+                        Controls: <span class="bg-stone-900 text-stone-100 px-1.5 py-0.5 rounded">← ↓ ↑ →</span> or <span class="bg-stone-900 text-stone-100 px-1.5 py-0.5 rounded">WASD</span> or <span class="bg-stone-900 text-stone-100 px-1.5 py-0.5 rounded">DFJK</span> or Tap Arrows!
+                    </div>
+                    <div class="bg-stone-200 border-2 border-stone-900 rounded-2xl p-2 mb-4 flex items-center justify-between gap-2 text-xs font-bold text-stone-800">
+                        <span id="overlayAudioStatus" class="truncate">Using built-in beat (or load 03 Happy.mp3)</span>
+                        <button type="button" onclick="document.getElementById('customAudioInput').click()" class="bg-stone-900 text-stone-100 px-2.5 py-1 rounded-xl shrink-0 hover:bg-stone-800">
+                            Choose MP3
+                        </button>
+                    </div>
+                    <button onclick="startRhythmGame()" class="cartoon-box cartoon-btn bg-stone-900 hover:bg-stone-800 text-stone-50 font-bold text-xl sm:text-2xl px-8 py-3 rounded-2xl w-full tracking-wide">
+                        ▶ START FUNKIN'
+                    </button>
+                </div>
+            </div>
+
+            <!-- Post-Burst Victory / Stats Modal -->
+            <div id="resetOverlay" class="hidden absolute inset-0 bg-stone-950/35 flex flex-col items-center justify-center p-4 pointer-events-none z-20">
+                <div class="pointer-events-auto animate-pop-in bg-stone-100 cartoon-box rounded-3xl p-5 sm:p-6 max-w-sm w-full text-center shadow-2xl">
+                    <div class="text-3xl sm:text-4xl mb-1">💥🎬💥</div>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-stone-950 tracking-wide">BLAM!! 100% POP!</h2>
+                    <p class="text-xs sm:text-sm font-bold text-stone-600 uppercase tracking-wider mb-3">1928 Steamboat Finale</p>
+
+                    <!-- Rhythm + Inflation Stats Grid -->
+                    <div class="grid grid-cols-2 gap-2 bg-stone-200 border-2 border-stone-950 rounded-2xl p-3 text-left text-xs sm:text-sm font-bold mb-4">
+                        <div class="text-stone-700">Max Combo:</div>
+                        <div id="statMaxCombo" class="text-right text-stone-950 tabular-nums">0</div>
+
+                        <div class="text-stone-700">SICK!! Hits:</div>
+                        <div id="statSicks" class="text-right text-stone-950 tabular-nums">0</div>
+
+                        <div class="text-stone-700">GOOD! Hits:</div>
+                        <div id="statGoods" class="text-right text-stone-950 tabular-nums">0</div>
+
+                        <div class="text-stone-700">BAD / Misses:</div>
+                        <div id="statMisses" class="text-right text-stone-950 tabular-nums">0</div>
+
+                        <div class="text-stone-700 border-t border-stone-400 pt-1">Time to Pop:</div>
+                        <div id="statTime" class="text-right text-stone-950 tabular-nums border-t border-stone-400 pt-1">0.0s</div>
+                    </div>
+
+                    <button id="resetBtn" onclick="resetMouse()" class="cartoon-box cartoon-btn bg-stone-900 hover:bg-stone-800 text-stone-50 font-bold text-lg sm:text-xl px-6 py-3 rounded-2xl w-full flex items-center justify-center gap-2">
+                        <span>🎬</span>
+                        <span>PLAY AGAIN</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Bottom Touch / Click FNF Arrow Pad (For Mouse & Mobile Players) -->
+    <footer class="w-full max-w-2xl flex items-center justify-center gap-2.5 sm:gap-4 mt-1.5 sm:mt-2 z-10">
+        <button id="pad-0" onpointerdown="handleLaneInput(0, event)" class="cartoon-box cartoon-btn bg-stone-100 active:bg-stone-900 active:text-stone-100 text-stone-950 font-bold text-2xl sm:text-3xl w-16 h-14 sm:w-20 sm:h-16 rounded-2xl flex flex-col items-center justify-center leading-none">
+            <span>←</span>
+            <span class="text-[10px] font-bold opacity-60 mt-0.5">A / D</span>
+        </button>
+        <button id="pad-1" onpointerdown="handleLaneInput(1, event)" class="cartoon-box cartoon-btn bg-stone-100 active:bg-stone-900 active:text-stone-100 text-stone-950 font-bold text-2xl sm:text-3xl w-16 h-14 sm:w-20 sm:h-16 rounded-2xl flex flex-col items-center justify-center leading-none">
+            <span>↓</span>
+            <span class="text-[10px] font-bold opacity-60 mt-0.5">S / F</span>
+        </button>
+        <button id="pad-2" onpointerdown="handleLaneInput(2, event)" class="cartoon-box cartoon-btn bg-stone-100 active:bg-stone-900 active:text-stone-100 text-stone-950 font-bold text-2xl sm:text-3xl w-16 h-14 sm:w-20 sm:h-16 rounded-2xl flex flex-col items-center justify-center leading-none">
+            <span>↑</span>
+            <span class="text-[10px] font-bold opacity-60 mt-0.5">W / J</span>
+        </button>
+        <button id="pad-3" onpointerdown="handleLaneInput(3, event)" class="cartoon-box cartoon-btn bg-stone-100 active:bg-stone-900 active:text-stone-100 text-stone-950 font-bold text-2xl sm:text-3xl w-16 h-14 sm:w-20 sm:h-16 rounded-2xl flex flex-col items-center justify-center leading-none">
+            <span>→</span>
+            <span class="text-[10px] font-bold opacity-60 mt-0.5">D / K</span>
+        </button>
+    </footer>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. PROCEDURAL WEB AUDIO ENGINE (1928 Ragtime Swing Beat + Pump SFX)
+         * ============================================================================
+         */
+        class CartoonAudio {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+                this.musicEnabled = true;
+                this.beatStyle = 'hyper'; // 'hyper' (chopped arcade/FNF) or 'ragtime' (1928 swing)
+                this.bpm = 152;
+                this.stepIndex = 0;
+                this.nextNoteTime = 0;
+                this.isPlayingMusic = false;
+                this.customAudioEl = new Audio();
+                this.customAudioEl.loop = true;
+                this.customAudioName = '';
+                this.customAudioUrl = '';
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            loadCustomFile(file) {
+                if (!file) return;
+                if (this.customAudioUrl) {
+                    URL.revokeObjectURL(this.customAudioUrl);
+                }
+                this.customAudioUrl = URL.createObjectURL(file);
+                this.customAudioName = file.name;
+                this.customAudioEl.src = this.customAudioUrl;
+                this.customAudioEl.currentTime = 0;
+                this.syncCustomAudioPlayback();
+            }
+
+            hasCustomTrack() {
+                return Boolean(this.customAudioUrl);
+            }
+
+            syncCustomAudioPlayback() {
+                if (!this.hasCustomTrack()) return;
+                this.customAudioEl.muted = this.muted || !this.musicEnabled;
+                if (this.isPlayingMusic && !this.muted && this.musicEnabled) {
+                    this.customAudioEl.play().catch(() => {});
+                } else {
+                    this.customAudioEl.pause();
+                }
+            }
+
+            startMusic() {
+                this.init();
+                if (!this.isPlayingMusic) {
+                    this.isPlayingMusic = true;
+                    this.stepIndex = 0;
+                    this.nextNoteTime = this.ctx.currentTime + 0.05;
+                }
+                this.syncCustomAudioPlayback();
+            }
+
+            setBeatStyle(style) {
+                this.beatStyle = style;
+                this.bpm = style === 'hyper' ? 152 : 124;
+                this.stepIndex = 0;
+                if (this.ctx) {
+                    this.nextNoteTime = Math.max(this.nextNoteTime, this.ctx.currentTime + 0.04);
+                }
+            }
+
+            // Synthesizes a chopped "ba-da-ba-da" formant vocal syllable for the hyper track
+            triggerVocalChop(time, freq, duration, vowelType = 'ah') {
+                const osc1 = this.ctx.createOscillator();
+                const osc2 = this.ctx.createOscillator();
+                osc1.type = 'sawtooth';
+                osc2.type = 'square';
+
+                osc1.frequency.setValueAtTime(freq, time);
+                osc1.frequency.exponentialRampToValueAtTime(freq * 1.06, time + duration * 0.65);
+
+                osc2.frequency.setValueAtTime(freq * 2.0, time);
+                osc2.frequency.exponentialRampToValueAtTime(freq * 2.08, time + duration * 0.65);
+
+                const f1 = this.ctx.createBiquadFilter();
+                f1.type = 'bandpass';
+                f1.Q.value = 5.5;
+                if (vowelType === 'ee') {
+                    f1.frequency.setValueAtTime(680, time);
+                    f1.frequency.linearRampToValueAtTime(920, time + duration);
+                } else if (vowelType === 'oh') {
+                    f1.frequency.setValueAtTime(460, time);
+                    f1.frequency.linearRampToValueAtTime(560, time + duration);
+                } else {
+                    f1.frequency.setValueAtTime(780, time);
+                    f1.frequency.linearRampToValueAtTime(1040, time + duration);
+                }
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.001, time);
+                gain.gain.linearRampToValueAtTime(0.095, time + 0.012);
+                gain.gain.setValueAtTime(0.085, time + duration * 0.7);
+                gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
+
+                osc1.connect(f1);
+                osc2.connect(f1);
+                f1.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc1.start(time);
+                osc2.start(time);
+                osc1.stop(time + duration + 0.01);
+                osc2.stop(time + duration + 0.01);
+            }
+
+            // Called each frame to schedule ahead crisp background notes
+            updateMusicScheduler() {
+                if (!this.isPlayingMusic || this.muted || !this.musicEnabled || !this.ctx) return;
+                if (this.hasCustomTrack()) {
+                    if (this.customAudioEl.paused) {
+                        this.customAudioEl.play().catch(() => {});
+                    }
+                    return;
+                }
+
+                const eighthNoteDur = (60 / this.bpm) / 2;
+                while (this.nextNoteTime < this.ctx.currentTime + 0.15) {
+                    if (this.beatStyle === 'hyper') {
+                        this.scheduleHyperStep(this.stepIndex, this.nextNoteTime, eighthNoteDur);
+                        this.nextNoteTime += eighthNoteDur;
+                        this.stepIndex = (this.stepIndex + 1) % 32;
+                    } else {
+                        this.scheduleRagtimeStep(this.stepIndex, this.nextNoteTime);
+                        const isSwingOffbeat = (this.stepIndex % 2 === 1);
+                        const stepDur = isSwingOffbeat ? eighthNoteDur * 0.92 : eighthNoteDur * 1.08;
+                        this.nextNoteTime += stepDur;
+                        this.stepIndex = (this.stepIndex + 1) % 32;
+                    }
+                }
+            }
+
+            scheduleHyperStep(step, time, stepDur) {
+                // 1. Punchy 4-on-the-floor + syncopated arcade kick
+                if (step % 4 === 0 || step === 14 || step === 30) {
+                    const kOsc = this.ctx.createOscillator();
+                    const kGain = this.ctx.createGain();
+                    kOsc.type = 'sine';
+                    kOsc.frequency.setValueAtTime(155, time);
+                    kOsc.frequency.exponentialRampToValueAtTime(38, time + 0.11);
+
+                    kGain.gain.setValueAtTime(0.24, time);
+                    kGain.gain.exponentialRampToValueAtTime(0.001, time + 0.12);
+
+                    kOsc.connect(kGain);
+                    kGain.connect(this.ctx.destination);
+                    kOsc.start(time);
+                    kOsc.stop(time + 0.13);
+                }
+
+                // 2. Crisp Clap / Snare on beats 2 & 4 (steps 4, 12, 20, 28)
+                if (step % 8 === 4) {
+                    const bufSize = Math.floor(this.ctx.sampleRate * 0.07);
+                    const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+                    const ch = buf.getChannelData(0);
+                    for (let i = 0; i < bufSize; i++) ch[i] = Math.random() * 2 - 1;
+
+                    const noise = this.ctx.createBufferSource();
+                    noise.buffer = buf;
+
+                    const bp = this.ctx.createBiquadFilter();
+                    bp.type = 'bandpass';
+                    bp.frequency.value = 1800;
+                    bp.Q.value = 1.2;
+
+                    const nGain = this.ctx.createGain();
+                    nGain.gain.setValueAtTime(0.14, time);
+                    nGain.gain.exponentialRampToValueAtTime(0.001, time + 0.07);
+
+                    noise.connect(bp);
+                    bp.connect(nGain);
+                    nGain.connect(this.ctx.destination);
+                    noise.start(time);
+                }
+
+                // 3. Driving Synth Bassline
+                const hyperBass = [
+                    110.00, 110.00, 130.81, 110.00, 146.83, 146.83, 164.81, 146.83,
+                    98.00,  98.00,  123.47, 98.00,  146.83, 146.83, 130.81, 123.47,
+                    110.00, 110.00, 146.83, 130.81, 164.81, 164.81, 196.00, 164.81,
+                    174.61, 164.81, 146.83, 130.81, 123.47, 130.81, 146.83, 164.81
+                ];
+                const bOsc = this.ctx.createOscillator();
+                const bGain = this.ctx.createGain();
+                bOsc.type = 'sawtooth';
+                bOsc.frequency.setValueAtTime(hyperBass[step], time);
+
+                const bFilter = this.ctx.createBiquadFilter();
+                bFilter.type = 'lowpass';
+                bFilter.frequency.setValueAtTime(680, time);
+                bFilter.frequency.exponentialRampToValueAtTime(220, time + stepDur * 0.9);
+
+                bGain.gain.setValueAtTime(0.085, time);
+                bGain.gain.exponentialRampToValueAtTime(0.001, time + stepDur * 0.92);
+
+                bOsc.connect(bFilter);
+                bFilter.connect(bGain);
+                bGain.connect(this.ctx.destination);
+                bOsc.start(time);
+                bOsc.stop(time + stepDur);
+
+                // 4. Rapid Chopped Vocal / Chip Lead ("ba-da-ba-da-bee-boop!")
+                const vocalPattern = [
+                    { f: 440.00, v: 'ah' }, { f: 523.25, v: 'ee' }, { f: 659.25, v: 'ah' }, { f: 587.33, v: 'oh' },
+                    { f: 659.25, v: 'ee' }, { f: 783.99, v: 'ah' }, { f: 659.25, v: 'ee' }, { f: 523.25, v: 'ah' },
+                    { f: 392.00, v: 'ah' }, { f: 493.88, v: 'ee' }, { f: 587.33, v: 'ah' }, { f: 659.25, v: 'oh' },
+                    { f: 587.33, v: 'ee' }, { f: 493.88, v: 'ah' }, { f: 440.00, v: 'ee' }, { f: 493.88, v: 'ah' },
+                    { f: 523.25, v: 'ah' }, { f: 659.25, v: 'ee' }, { f: 783.99, v: 'ah' }, { f: 880.00, v: 'ee' },
+                    { f: 783.99, v: 'oh' }, { f: 659.25, v: 'ah' }, { f: 587.33, v: 'ee' }, { f: 659.25, v: 'ah' },
+                    { f: 698.46, v: 'ah' }, { f: 659.25, v: 'ee' }, { f: 587.33, v: 'ah' }, { f: 523.25, v: 'oh' },
+                    { f: 493.88, v: 'ee' }, { f: 523.25, v: 'ah' }, { f: 587.33, v: 'ee' }, { f: 659.25, v: 'ah' }
+                ];
+                const vItem = vocalPattern[step];
+                if (vItem && step % 1 === 0) {
+                    this.triggerVocalChop(time, vItem.f, stepDur * 0.85, vItem.v);
+                }
+            }
+
+            scheduleRagtimeStep(step, time) {
+                // 1. Oom-Pah Tuba / Stride Bassline
+                const bassNotes = [
+                    130.81, 0, 196.00, 0, 164.81, 0, 196.00, 0,
+                    146.83, 0, 220.00, 0, 196.00, 0, 246.94, 0,
+                    130.81, 0, 196.00, 0, 138.59, 0, 220.00, 0,
+                    146.83, 0, 196.00, 0, 130.81, 164.81, 196.00, 0
+                ];
+                const bassFreq = bassNotes[step];
+                if (bassFreq > 0) {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(bassFreq, time);
+
+                    gain.gain.setValueAtTime(0.001, time);
+                    gain.gain.linearRampToValueAtTime(0.11, time + 0.015);
+                    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.18);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(time);
+                    osc.stop(time + 0.19);
+                }
+
+                // 2. Syncopated Calliope / Ragtime Piano Melody
+                const melodyNotes = [
+                    523.25, 0, 659.25, 587.33, 523.25, 0, 392.00, 0,
+                    587.33, 0, 698.46, 659.25, 587.33, 0, 493.88, 0,
+                    523.25, 659.25, 783.99, 0, 698.46, 659.25, 587.33, 523.25,
+                    587.33, 0, 493.88, 0, 523.25, 0, 0, 0
+                ];
+                const melFreq = melodyNotes[step];
+                if (melFreq > 0) {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(melFreq, time);
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.value = 1400;
+
+                    gain.gain.setValueAtTime(0.001, time);
+                    gain.gain.linearRampToValueAtTime(0.045, time + 0.01);
+                    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.14);
+
+                    osc.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(time);
+                    osc.stop(time + 0.15);
+                }
+
+                // 3. Crisp Brush Snare / Hi-Hat on off-beats
+                if (step % 2 === 1) {
+                    const bufSize = Math.floor(this.ctx.sampleRate * 0.04);
+                    const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+                    const ch = buf.getChannelData(0);
+                    for (let i = 0; i < bufSize; i++) ch[i] = Math.random() * 2 - 1;
+
+                    const noise = this.ctx.createBufferSource();
+                    noise.buffer = buf;
+
+                    const hp = this.ctx.createBiquadFilter();
+                    hp.type = 'highpass';
+                    hp.frequency.value = 4500;
+
+                    const nGain = this.ctx.createGain();
+                    nGain.gain.setValueAtTime(step % 4 === 3 ? 0.055 : 0.025, time);
+                    nGain.gain.exponentialRampToValueAtTime(0.001, time + 0.04);
+
+                    noise.connect(hp);
+                    hp.connect(nGain);
+                    nGain.connect(this.ctx.destination);
+                    noise.start(time);
+                }
+            }
+
+            // Air whoosh + rubbery squeak + directional musical FNF vocal/horn pitch!
+            playPump(inflationPct, laneIndex = 1, isSick = false) {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+
+                // 1. Air Whoosh (Filtered White Noise)
+                const bufferSize = this.ctx.sampleRate * 0.14;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(650 + inflationPct * 8, now);
+                filter.frequency.exponentialRampToValueAtTime(1900 + inflationPct * 12, now + 0.13);
+                filter.Q.value = 1.6;
+
+                const noiseGain = this.ctx.createGain();
+                noiseGain.gain.setValueAtTime(isSick ? 0.30 : 0.20, now);
+                noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
+
+                noise.connect(filter);
+                filter.connect(noiseGain);
+                noiseGain.connect(this.ctx.destination);
+                noise.start(now);
+
+                // 2. Directional FNF Synth-Horn / Mouse "Beep-Bop" Pitch!
+                const lanePitches = [261.63, 329.63, 392.00, 523.25];
+                const noteFreq = lanePitches[laneIndex % 4] * (1 + inflationPct * 0.004);
+
+                const osc = this.ctx.createOscillator();
+                const oscGain = this.ctx.createGain();
+                osc.type = isSick ? 'triangle' : 'sine';
+                osc.frequency.setValueAtTime(noteFreq * 0.94, now);
+                osc.frequency.exponentialRampToValueAtTime(noteFreq * 1.06, now + 0.11);
+
+                oscGain.gain.setValueAtTime(0.001, now);
+                oscGain.gain.linearRampToValueAtTime(isSick ? 0.22 : 0.14, now + 0.02);
+                oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+                osc.connect(oscGain);
+                oscGain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.15);
+
+                // 3. Steamboat Whistle Toot-Toot Warning when over 82%!
+                if (inflationPct >= 82) {
+                    this.playSteamboatToot(now + 0.03);
+                }
+            }
+
+            // Classic dual-tone Steamboat Willie steam whistle!
+            playSteamboatToot(startTime) {
+                const freqs = [587.33, 739.99];
+                freqs.forEach((f) => {
+                    const whistle = this.ctx.createOscillator();
+                    const wGain = this.ctx.createGain();
+                    whistle.type = 'triangle';
+                    whistle.frequency.setValueAtTime(f * 0.96, startTime);
+                    whistle.frequency.linearRampToValueAtTime(f, startTime + 0.04);
+
+                    wGain.gain.setValueAtTime(0.001, startTime);
+                    wGain.gain.linearRampToValueAtTime(0.08, startTime + 0.03);
+                    wGain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.20);
+
+                    whistle.connect(wGain);
+                    wGain.connect(this.ctx.destination);
+                    whistle.start(startTime);
+                    whistle.stop(startTime + 0.21);
+                });
+            }
+
+            // Deflating hiss + comical descending buzz on MISS
+            playMiss() {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+
+                const bufferSize = this.ctx.sampleRate * 0.16;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'highpass';
+                filter.frequency.value = 2200;
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.16, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(now);
+
+                const osc = this.ctx.createOscillator();
+                const oGain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(145, now);
+                osc.frequency.linearRampToValueAtTime(98, now + 0.15);
+
+                oGain.gain.setValueAtTime(0.09, now);
+                oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+                osc.connect(oGain);
+                oGain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.17);
+            }
+
+            // Massive Cartoon POP / Explosion + Victory Fanfare at 100%!
+            playPop() {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+
+                // 1. Sub-bass punch boom
+                const boomOsc = this.ctx.createOscillator();
+                const boomGain = this.ctx.createGain();
+                boomOsc.type = 'sine';
+                boomOsc.frequency.setValueAtTime(195, now);
+                boomOsc.frequency.exponentialRampToValueAtTime(30, now + 0.45);
+
+                boomGain.gain.setValueAtTime(0.75, now);
+                boomGain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+
+                boomOsc.connect(boomGain);
+                boomGain.connect(this.ctx.destination);
+                boomOsc.start(now);
+                boomOsc.stop(now + 0.5);
+
+                // 2. Sharp Snap Crack (Noise burst)
+                const bufferSize = this.ctx.sampleRate * 0.35;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.08));
+                }
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const noiseGain = this.ctx.createGain();
+                noiseGain.gain.setValueAtTime(0.85, now);
+                noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+
+                noise.connect(noiseGain);
+                noiseGain.connect(this.ctx.destination);
+                noise.start(now);
+
+                // 3. 1928 Victory Fanfare Arpeggio (C5 - E5 - G5 - C6)
+                const fanfare = [523.25, 659.25, 783.99, 1046.50];
+                fanfare.forEach((freq, idx) => {
+                    const t = now + 0.25 + idx * 0.09;
+                    const fOsc = this.ctx.createOscillator();
+                    const fGain = this.ctx.createGain();
+                    fOsc.type = 'triangle';
+                    fOsc.frequency.setValueAtTime(freq, t);
+
+                    fGain.gain.setValueAtTime(0.001, t);
+                    fGain.gain.linearRampToValueAtTime(0.16, t + 0.02);
+                    fGain.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+
+                    fOsc.connect(fGain);
+                    fGain.connect(this.ctx.destination);
+                    fOsc.start(t);
+                    fOsc.stop(t + 0.34);
+                });
+            }
+
+            // Cute bounce pop when resetting a new mouse
+            playSpawn() {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(280, now);
+                osc.frequency.exponentialRampToValueAtTime(620, now + 0.14);
+
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.16);
+            }
+        }
+
+        const audio = new CartoonAudio();
+
+        /**
+         * ============================================================================
+         * 2. FNF RHYTHM & INFLATION GAME STATE
+         * ============================================================================
+         */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvasContainer');
+
+        // FNF Lane Directions: 0 = Left, 1 = Down, 2 = Up, 3 = Right
+        const LANES = [
+            { dir: 'left',  symbol: '←', angle: -Math.PI / 2, label: 'LEFT' },
+            { dir: 'down',  symbol: '↓', angle: Math.PI,      label: 'DOWN' },
+            { dir: 'up',    symbol: '↑', angle: 0,            label: 'UP' },
+            { dir: 'right', symbol: '→', angle: Math.PI / 2,  label: 'RIGHT' }
+        ];
+
+        const state = {
+            gameStarted: false,
+            inflation: 0,           // 0 to 100
+            visualInflation: 0,     // Smoothed spring value for rendering
+            squashX: 1,             // Squash & stretch horizontal scale
+            squashY: 1,             // Squash & stretch vertical scale
+            squashVelX: 0,
+            squashVelY: 0,
+            pumpHandlePos: 0,       // 0 (up) to 1 (plunged down)
+            isBurst: false,
+            burstTimer: 0,
+            freezeFrames: 0,        // Dramatic impact freeze on 100% pop!
+            popCount: 0,
+            screenShake: 0,
+            time: 0,
+            roundElapsed: 0,
+
+            // FNF Rhythm State
+            notes: [],              // Active scrolling arrow notes { lane, spawnTime, hitTime, hit, missed }
+            nextSpawnTime: 0,
+            patternIndex: 0,
+            scrollDuration: 1.55,   // Seconds it takes for a note to travel from bottom to top receptor
+            receptorFlash: [0, 0, 0, 0],
+            receptorPressed: [false, false, false, false],
+            judgments: [],          // Floating comic popups ("SICK!!", "GOOD!", "BAD", "MISS")
+
+            // Character Directional Pose (FNF style lean/sing pose on hit)
+            poseDir: -1,            // -1 neutral, 0 left, 1 down, 2 up, 3 right
+            poseTimer: 0,
+
+            // Rhythm Stats
+            combo: 0,
+            maxCombo: 0,
+            sicks: 0,
+            goods: 0,
+            bads: 0,
+            misses: 0,
+
+            // Animated visual entities
+            airPulses: [],          // Air blobs traveling through the hose
+            confetti: [],           // Burst explosion particles
+            flyingClothes: [],      // Flying two-button shorts & captain's hat on burst!
+            sweatDrops: [],         // Panicked sweat droplets over 75%
+            parachuteMouse: null,   // Cute dazed mouse parts floating down after pop
+            popCloudScale: 0,       // Comic "POP!" burst cloud scale
+
+            // Layout hitboxes for canvas receptor clicks/taps
+            receptorBoxes: []
+        };
+
+        // Vintage 1928 Black, White & Warm Sepia Ink Palette
+        const COLORS = {
+            ink: '#141311',             // Deep India ink outline & fur
+            inkSoft: '#2b2925',         // Charcoal shading
+            paperLight: '#f6f2e6',      // Vintage cel cream-white
+            paperMid: '#ded8c8',        // Warm sepia mid-tone
+            paperDark: '#b8b09c',       // Sepia background shadow
+            shoeCream: '#ece4cc',       // Big vintage light shoes
+            pumpBody: '#36332e',        // Dark cast-iron pump cylinder
+            pumpMetal: '#c9c2b2',       // Brushed pewter/brass fittings
+            hose: '#1f1d1a'             // Black rubber hose
+        };
+
+        /**
+         * ============================================================================
+         * 3. UI & CONTROLS HANDLERS
+         * ============================================================================
+         */
+        function startRhythmGame() {
+            document.getElementById('startOverlay').classList.add('hidden');
+            state.gameStarted = true;
+            state.roundElapsed = 0;
+            state.nextSpawnTime = state.time + 0.4;
+            audio.startMusic();
+            audio.playSpawn();
+        }
+
+        function handleCustomAudioUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            audio.loadCustomFile(file);
+
+            const btnText = document.getElementById('customAudioText');
+            const overlayStatus = document.getElementById('overlayAudioStatus');
+            const cleanName = file.name.replace(/\.[^/.]+$/, '');
+            if (btnText) btnText.textContent = cleanName.slice(0, 12);
+            if (overlayStatus) overlayStatus.textContent = `Loaded: ${file.name}`;
+
+            if (state.gameStarted) {
+                audio.startMusic();
+            }
+        }
+
+        function toggleMusic() {
+            audio.musicEnabled = !audio.musicEnabled;
+            const btn = document.getElementById('musicToggleBtn');
+            const text = document.getElementById('musicText');
+            const icon = document.getElementById('musicIcon');
+            if (audio.musicEnabled) {
+                text.textContent = 'Beat: ON';
+                icon.textContent = '🎹';
+                btn.classList.remove('bg-stone-300');
+                btn.classList.add('bg-stone-200');
+                if (state.gameStarted) audio.startMusic();
+            } else {
+                text.textContent = 'Beat: OFF';
+                icon.textContent = '🔕';
+                btn.classList.remove('bg-stone-200');
+                btn.classList.add('bg-stone-300');
+                audio.syncCustomAudioPlayback();
+            }
+        }
+
+        function toggleSound() {
+            audio.muted = !audio.muted;
+            const btn = document.getElementById('soundToggleBtn');
+            if (audio.muted) {
+                btn.textContent = '🔇';
+                btn.classList.remove('bg-stone-300');
+                btn.classList.add('bg-stone-400');
+            } else {
+                btn.textContent = '🔊';
+                btn.classList.remove('bg-stone-400');
+                btn.classList.add('bg-stone-300');
+            }
+            audio.syncCustomAudioPlayback();
+        }
+
+        function toggleBeatStyle() {
+            const nextStyle = audio.beatStyle === 'hyper' ? 'ragtime' : 'hyper';
+            audio.setBeatStyle(nextStyle);
+            const label = document.getElementById('beatStyleText');
+            if (label) {
+                label.textContent = nextStyle === 'hyper' ? 'Hyper' : 'Ragtime';
+            }
+            if (state.gameStarted) {
+                audio.startMusic();
+            }
+        }
+
+        // FNF Note Hit Detection & Judgment System
+        function handleLaneInput(laneIndex, e) {
+            if (e) e.preventDefault();
+            if (!state.gameStarted) {
+                startRhythmGame();
+                return;
+            }
+            if (state.isBurst) return;
+
+            // Trigger receptor flash & pad visual feedback
+            state.receptorFlash[laneIndex] = 1.0;
+            const padEl = document.getElementById(`pad-${laneIndex}`);
+            if (padEl) {
+                padEl.classList.remove('receptor-hit');
+                void padEl.offsetWidth;
+                padEl.classList.add('receptor-hit');
+            }
+
+            // Find closest unhit note in this lane
+            const hitWindowMax = 0.24;
+            let bestNote = null;
+            let bestDiff = Infinity;
+
+            for (const note of state.notes) {
+                if (!note.hit && !note.missed && note.lane === laneIndex) {
+                    const diff = Math.abs(state.time - note.hitTime);
+                    if (diff < bestDiff) {
+                        bestDiff = diff;
+                        bestNote = note;
+                    }
+                }
+            }
+
+            if (bestNote && bestDiff <= hitWindowMax) {
+                bestNote.hit = true;
+
+                if (bestDiff <= 0.065) {
+                    registerHit(laneIndex, 'SICK!!', 7.2, true);
+                    state.sicks++;
+                } else if (bestDiff <= 0.145) {
+                    registerHit(laneIndex, 'GOOD!', 4.5, false);
+                    state.goods++;
+                } else {
+                    registerHit(laneIndex, 'BAD', 1.8, false, true);
+                    state.bads++;
+                }
+            } else {
+                registerMiss(laneIndex, 'GHOST!', 2.5);
+            }
+        }
+
+        function registerHit(laneIndex, ratingText, pumpGain, isSick, breakCombo = false) {
+            state.pumpHandlePos = 1.0;
+            state.airPulses.push({ t: 0, size: isSick ? 13 : 9 });
+
+            state.poseDir = laneIndex;
+            state.poseTimer = 0.34;
+
+            if (breakCombo) {
+                state.combo = 0;
+            } else {
+                state.combo++;
+                if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+            }
+
+            const comboBonus = 1 + Math.min(0.25, state.combo * 0.008);
+            state.inflation = Math.min(100, state.inflation + pumpGain * comboBonus);
+
+            const impulse = isSick ? 0.30 : 0.20;
+            state.squashVelX += impulse;
+            state.squashVelY -= impulse * 0.85;
+
+            spawnJudgment(ratingText, laneIndex, isSick ? 'sick' : (breakCombo ? 'bad' : 'good'));
+            audio.playPump(state.inflation, laneIndex, isSick);
+
+            if (state.inflation >= 100) {
+                triggerBurst();
+            }
+
+            updateUI();
+        }
+
+        function registerMiss(laneIndex, label = 'MISS!', leakAmount = 4.0) {
+            state.combo = 0;
+            state.misses++;
+            state.inflation = Math.max(0, state.inflation - leakAmount);
+
+            state.squashVelX -= 0.14;
+            state.squashVelY += 0.14;
+
+            spawnJudgment(label, laneIndex, 'miss');
+            audio.playMiss();
+            updateUI();
+        }
+
+        function spawnJudgment(text, laneIndex, tier) {
+            state.judgments.push({
+                text,
+                laneIndex,
+                tier,
+                yOffset: 0,
+                vy: -55,
+                life: 1.0,
+                scale: tier === 'sick' ? 1.25 : 1.0
+            });
+        }
+
+        function triggerBurst() {
+            state.isBurst = true;
+            state.burstTimer = 0;
+            state.freezeFrames = 5;
+            state.popCount++;
+            state.screenShake = 28;
+            state.popCloudScale = 0.1;
+
+            document.getElementById('popCounter').textContent = state.popCount;
+            audio.playPop();
+
+            const w = canvas.width / (window.devicePixelRatio || 1);
+            const h = canvas.height / (window.devicePixelRatio || 1);
+            const laneAreaW = Math.min(280, w * 0.40);
+            const mouseX = laneAreaW + (w - laneAreaW) * 0.68;
+            const mouseY = h * 0.56 - (state.visualInflation * 0.55);
+
+            const colors = ['#141311', '#f6f2e6', '#8a8273', '#ded8c8', '#2b2925', '#ffffff'];
+            for (let i = 0; i < 75; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 4 + Math.random() * 15;
+                state.confetti.push({
+                    x: mouseX,
+                    y: mouseY,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 4,
+                    size: 6 + Math.random() * 10,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rotation: Math.random() * Math.PI * 2,
+                    rotSpeed: (Math.random() - 0.5) * 0.32,
+                    shape: Math.random() > 0.4 ? 'rect' : 'star'
+                });
+            }
+
+            state.flyingClothes = [
+                { type: 'hat', x: mouseX, y: mouseY - 40, vx: -5.5, vy: -11, rot: 0, vRot: -0.18 },
+                { type: 'shorts', x: mouseX, y: mouseY + 25, vx: 6.2, vy: -9.5, rot: 0, vRot: 0.22 }
+            ];
+
+            state.parachuteMouse = {
+                x: mouseX,
+                y: mouseY - 20,
+                vy: 1.0,
+                swayPhase: 0
+            };
+
+            document.getElementById('statMaxCombo').textContent = state.maxCombo;
+            document.getElementById('statSicks').textContent = state.sicks;
+            document.getElementById('statGoods').textContent = state.goods;
+            document.getElementById('statMisses').textContent = state.bads + state.misses;
+            document.getElementById('statTime').textContent = `${state.roundElapsed.toFixed(1)}s`;
+
+            setTimeout(() => {
+                if (state.isBurst) {
+                    document.getElementById('resetOverlay').classList.remove('hidden');
+                }
+            }, 1150);
+
+            updateUI();
+        }
+
+        function resetMouse() {
+            state.inflation = 0;
+            state.visualInflation = 0;
+            state.squashX = 0.5;
+            state.squashY = 1.4;
+            state.squashVelX = 0.15;
+            state.squashVelY = -0.15;
+            state.isBurst = false;
+            state.burstTimer = 0;
+            state.freezeFrames = 0;
+            state.roundElapsed = 0;
+
+            state.notes = [];
+            state.nextSpawnTime = state.time + 0.45;
+            state.combo = 0;
+            state.maxCombo = 0;
+            state.sicks = 0;
+            state.goods = 0;
+            state.bads = 0;
+            state.misses = 0;
+            state.judgments = [];
+
+            state.airPulses = [];
+            state.confetti = [];
+            state.flyingClothes = [];
+            state.sweatDrops = [];
+            state.parachuteMouse = null;
+            state.popCloudScale = 0;
+
+            document.getElementById('resetOverlay').classList.add('hidden');
+
+            audio.playSpawn();
+            updateUI();
+        }
+
+        function updateUI() {
+            const pct = Math.round(state.inflation);
+            const gaugeFill = document.getElementById('gaugeFill');
+            const percentText = document.getElementById('percentText');
+            const statusLabel = document.getElementById('statusLabel');
+            const statusEmoji = document.getElementById('statusEmoji');
+            const comboCounter = document.getElementById('comboCounter');
+            const accuracyText = document.getElementById('accuracyText');
+
+            percentText.textContent = `${pct}%`;
+            gaugeFill.style.width = `${pct}%`;
+            comboCounter.textContent = state.combo;
+
+            const totalJudged = state.sicks + state.goods + state.bads + state.misses;
+            const weightedHits = state.sicks * 1.0 + state.goods * 0.75 + state.bads * 0.35;
+            const acc = totalJudged === 0 ? 100 : Math.round((weightedHits / totalJudged) * 100);
+            accuracyText.textContent = `ACC: ${acc}%`;
+
+            gaugeFill.classList.remove('bg-stone-500', 'bg-stone-700', 'bg-stone-800', 'bg-stone-950');
+            statusLabel.classList.remove('text-stone-600', 'text-stone-700', 'text-stone-800', 'text-stone-950');
+
+            if (state.isBurst) {
+                gaugeFill.classList.add('bg-stone-950');
+                statusLabel.classList.add('text-stone-950');
+                statusLabel.textContent = 'BLAM!! POPPED!';
+                statusEmoji.textContent = '💥';
+            } else if (pct < 30) {
+                gaugeFill.classList.add('bg-stone-500');
+                statusLabel.classList.add('text-stone-700');
+                statusLabel.textContent = "Whistlin' & Chill";
+                statusEmoji.textContent = '🎶';
+            } else if (pct < 60) {
+                gaugeFill.classList.add('bg-stone-700');
+                statusLabel.classList.add('text-stone-800');
+                statusLabel.textContent = 'Puffin’ Up!';
+                statusEmoji.textContent = '😮';
+            } else if (pct < 85) {
+                gaugeFill.classList.add('bg-stone-800');
+                statusLabel.classList.add('text-stone-900');
+                statusLabel.textContent = 'Full Steam Ahead!!';
+                statusEmoji.textContent = '😰';
+            } else {
+                gaugeFill.classList.add('bg-stone-950');
+                statusLabel.classList.add('text-stone-950');
+                statusLabel.textContent = 'TOOT-TOOT! GONNA BLOW!';
+                statusEmoji.textContent = '🚢';
+            }
+        }
+
+        // Keyboard Support: Arrow Keys, WASD, and DFJK
+        window.addEventListener('keydown', (e) => {
+            if (e.repeat) return;
+
+            if (state.isBurst && (e.code === 'Space' || e.code === 'Enter')) {
+                e.preventDefault();
+                resetMouse();
+                return;
+            }
+
+            if (!state.gameStarted && (e.code === 'Space' || e.code === 'Enter')) {
+                e.preventDefault();
+                startRhythmGame();
+                return;
+            }
+
+            let lane = -1;
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') lane = 0;
+            else if (e.code === 'ArrowDown' || e.code === 'KeyS' || e.code === 'KeyF') lane = 1;
+            else if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'KeyJ') lane = 2;
+            else if (e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'KeyK') lane = 3;
+
+            if (lane !== -1) {
+                e.preventDefault();
+                state.receptorPressed[lane] = true;
+                handleLaneInput(lane);
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') state.receptorPressed[0] = false;
+            else if (e.code === 'ArrowDown' || e.code === 'KeyS' || e.code === 'KeyF') state.receptorPressed[1] = false;
+            else if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'KeyJ') state.receptorPressed[2] = false;
+            else if (e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'KeyK') state.receptorPressed[3] = false;
+        });
+
+        // Canvas pointerdown on the top FNF receptor arrows
+        canvas.addEventListener('pointerdown', (e) => {
+            if (!state.gameStarted || state.isBurst) return;
+            const rect = canvas.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const clickY = e.clientY - rect.top;
+
+            for (let i = 0; i < state.receptorBoxes.length; i++) {
+                const box = state.receptorBoxes[i];
+                if (box && Math.hypot(clickX - box.x, clickY - box.y) <= box.r * 1.45) {
+                    handleLaneInput(i, e);
+                    return;
+                }
+            }
+        });
+
+        /**
+         * ============================================================================
+         * 4. RESPONSIVE CANVAS RESIZING
+         * ============================================================================
+         */
+        function resizeCanvas() {
+            const rect = container.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        /**
+         * ============================================================================
+         * 5. RHYTHM PATTERN GENERATOR & PHYSICS LOOP
+         * ============================================================================
+         */
+        const RHYTHM_PATTERNS = [
+            [0, 3, 1, 2],
+            [0, 1, 2, 3],
+            [3, 2, 1, 0],
+            [0, 0, 3, 3],
+            [1, 2, 1, 3],
+            [2, 0, 3, 1],
+            [0, 2, 3, 1],
+            [1, 3, 2, 0]
+        ];
+
+        function spawnRhythmNotes() {
+            const beatInterval = 60 / audio.bpm;
+            while (state.time >= state.nextSpawnTime) {
+                const pattern = RHYTHM_PATTERNS[state.patternIndex % RHYTHM_PATTERNS.length];
+                const lane = pattern[state.patternIndex % pattern.length];
+
+                state.notes.push({
+                    lane,
+                    spawnTime: state.time,
+                    hitTime: state.time + state.scrollDuration,
+                    hit: false,
+                    missed: false
+                });
+
+                state.patternIndex++;
+                const isSyncopated = (state.patternIndex % 8 === 6);
+                state.nextSpawnTime += isSyncopated ? beatInterval * 0.5 : beatInterval;
+            }
+        }
+
+        let lastTime = performance.now();
+
+        function update(dt) {
+            state.time += dt;
+
+            if (state.gameStarted && !state.isBurst) {
+                audio.updateMusicScheduler();
+                state.roundElapsed += dt;
+            }
+
+            if (state.freezeFrames > 0) {
+                state.freezeFrames--;
+                return;
+            }
+
+            if (state.gameStarted && !state.isBurst) {
+                spawnRhythmNotes();
+
+                for (let i = state.notes.length - 1; i >= 0; i--) {
+                    const note = state.notes[i];
+                    if (!note.hit && !note.missed && (state.time - note.hitTime) > 0.24) {
+                        note.missed = true;
+                        registerMiss(note.lane, 'MISS!', 4.0);
+                    }
+                    if (state.time - note.hitTime > 0.6) {
+                        state.notes.splice(i, 1);
+                    }
+                }
+
+                if (state.inflation > 0) {
+                    const leakRate = 1.6 + (state.inflation * 0.022);
+                    state.inflation = Math.max(0, state.inflation - leakRate * dt);
+                    updateUI();
+                }
+            }
+
+            for (let i = 0; i < 4; i++) {
+                if (state.receptorFlash[i] > 0) {
+                    state.receptorFlash[i] = Math.max(0, state.receptorFlash[i] - dt * 5.5);
+                }
+            }
+            if (state.poseTimer > 0) {
+                state.poseTimer -= dt;
+                if (state.poseTimer <= 0) state.poseDir = -1;
+            }
+
+            for (let i = state.judgments.length - 1; i >= 0; i--) {
+                const j = state.judgments[i];
+                j.yOffset += j.vy * dt;
+                j.vy *= 0.94;
+                j.life -= dt * 1.45;
+                if (j.life <= 0) state.judgments.splice(i, 1);
+            }
+
+            state.visualInflation += (state.inflation - state.visualInflation) * Math.min(1, dt * 16);
+
+            const springK = 180;
+            const damping = 11;
+            const forceX = (1 - state.squashX) * springK;
+            const forceY = (1 - state.squashY) * springK;
+            state.squashVelX = (state.squashVelX + forceX * dt) * Math.exp(-damping * dt);
+            state.squashVelY = (state.squashVelY + forceY * dt) * Math.exp(-damping * dt);
+            state.squashX += state.squashVelX * dt;
+            state.squashY += state.squashVelY * dt;
+
+            if (state.pumpHandlePos > 0) {
+                state.pumpHandlePos = Math.max(0, state.pumpHandlePos - dt * 4.8);
+            }
+
+            for (let i = state.airPulses.length - 1; i >= 0; i--) {
+                state.airPulses[i].t += dt * 4.5;
+                if (state.airPulses[i].t >= 1) {
+                    state.squashVelX += 0.11;
+                    state.squashVelY += 0.11;
+                    state.airPulses.splice(i, 1);
+                }
+            }
+
+            if (!state.isBurst && state.inflation > 72) {
+                if (Math.random() < dt * (state.inflation > 85 ? 8 : 3.5)) {
+                    const angle = -Math.PI * 0.15 - Math.random() * Math.PI * 0.7;
+                    state.sweatDrops.push({
+                        angle: angle,
+                        dist: 1.02,
+                        vx: Math.cos(angle) * (40 + Math.random() * 40),
+                        vy: Math.sin(angle) * (40 + Math.random() * 40) - 20,
+                        life: 1.0
+                    });
+                }
+            }
+            for (let i = state.sweatDrops.length - 1; i >= 0; i--) {
+                const s = state.sweatDrops[i];
+                s.vy += 240 * dt;
+                s.dist += dt * 0.6;
+                s.life -= dt * 1.4;
+                if (s.life <= 0) state.sweatDrops.splice(i, 1);
+            }
+
+            if (state.screenShake > 0) {
+                state.screenShake = Math.max(0, state.screenShake - dt * 55);
+            }
+
+            if (state.isBurst) {
+                state.burstTimer += dt;
+                state.popCloudScale += (1 - state.popCloudScale) * Math.min(1, dt * 14);
+
+                for (let i = state.confetti.length - 1; i >= 0; i--) {
+                    const c = state.confetti[i];
+                    c.x += c.vx;
+                    c.y += c.vy;
+                    c.vy += 0.35;
+                    c.vx *= 0.98;
+                    c.rotation += c.rotSpeed;
+                    if (c.y > 700) state.confetti.splice(i, 1);
+                }
+
+                for (const fc of state.flyingClothes) {
+                    fc.x += fc.vx;
+                    fc.y += fc.vy;
+                    fc.vy += 0.32;
+                    fc.rot += fc.vRot;
+                }
+
+                if (state.parachuteMouse) {
+                    state.parachuteMouse.swayPhase += dt * 3.2;
+                    state.parachuteMouse.y += state.parachuteMouse.vy;
+                    state.parachuteMouse.x += Math.sin(state.parachuteMouse.swayPhase) * 1.2;
+                }
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 6. CARTOON & FNF NOTE HIGHWAY RENDERING PIPELINE
+         * ============================================================================
+         */
+        function draw() {
+            const w = canvas.width / (window.devicePixelRatio || 1);
+            const h = canvas.height / (window.devicePixelRatio || 1);
+
+            ctx.save();
+
+            if (state.screenShake > 0) {
+                const sx = (Math.random() - 0.5) * state.screenShake;
+                const sy = (Math.random() - 0.5) * state.screenShake;
+                ctx.translate(sx, sy);
+            }
+
+            // A. Background Scenery
+            drawScenery(w, h);
+
+            // Layout Split: Left 38% = FNF Rhythm Note Highway | Right 62% = Pump & Steamboat Mouse
+            const laneAreaW = Math.min(280, w * 0.40);
+            const floorY = h * 0.86;
+            const pumpX = laneAreaW + (w - laneAreaW) * 0.20;
+            const pumpY = floorY;
+
+            const infRatio = state.visualInflation / 100;
+            const floatLift = Math.pow(infRatio, 1.4) * (h * 0.20);
+            const idleBob = Math.sin(state.time * 3.5) * (3 + infRatio * 5);
+            const mouseX = laneAreaW + (w - laneAreaW) * 0.68;
+            const mouseBaseRadius = Math.min(w - laneAreaW, h) * 0.14;
+            const mouseMaxRadius = Math.min(w - laneAreaW, h) * 0.40;
+            const mouseRadius = mouseBaseRadius + (mouseMaxRadius - mouseBaseRadius) * infRatio;
+            const mouseY = (floorY - mouseRadius * 0.88) - floatLift + idleBob;
+
+            // B. Flexible Curved Air Hose
+            const hoseStartX = pumpX + 24;
+            const hoseStartY = pumpY - 18;
+            const hoseEndX = state.isBurst ? mouseX - 20 : mouseX - mouseRadius * 0.72;
+            const hoseEndY = state.isBurst ? floorY - 12 : mouseY + mouseRadius * 0.35;
+
+            drawHose(hoseStartX, hoseStartY, hoseEndX, hoseEndY, floorY);
+
+            // C. Classic Cast-Iron Bicycle Pump
+            drawPump(pumpX, pumpY);
+
+            // D. Balloon Mouse or Burst Explosion
+            if (!state.isBurst) {
+                drawMouse(mouseX, mouseY, mouseRadius, infRatio, floorY);
+            } else {
+                drawBurstEffects(mouseX, mouseY, floorY);
+            }
+
+            // E. Friday Night Funkin' 1928 Rhythm Lane & Receptors
+            drawRhythmLane(laneAreaW, h);
+
+            ctx.restore();
+        }
+
+        function drawRhythmLane(laneAreaW, h) {
+            const padX = 12;
+            const trackX = padX;
+            const trackW = laneAreaW - padX * 2;
+            const receptorY = 48;
+            const colW = trackW / 4;
+            const arrowRadius = Math.min(22, colW * 0.38);
+
+            ctx.save();
+            ctx.fillStyle = 'rgba(20, 19, 17, 0.12)';
+            ctx.strokeStyle = 'rgba(20, 19, 17, 0.32)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(trackX, 10, trackW, h - 20, 18);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(20, 19, 17, 0.14)';
+            ctx.lineWidth = 1.5;
+            for (let i = 1; i < 4; i++) {
+                ctx.beginPath();
+                ctx.moveTo(trackX + colW * i, 16);
+                ctx.lineTo(trackX + colW * i, h - 16);
+                ctx.stroke();
+            }
+
+            state.receptorBoxes = [];
+
+            // 1. Top Static Arrow Receptors
+            for (let i = 0; i < 4; i++) {
+                const cx = trackX + colW * (i + 0.5);
+                const cy = receptorY;
+                state.receptorBoxes.push({ x: cx, y: cy, r: arrowRadius });
+
+                const flash = state.receptorFlash[i];
+                const pressed = state.receptorPressed[i];
+                const scale = pressed ? 0.88 : (1 + flash * 0.22);
+
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.scale(scale, scale);
+
+                if (flash > 0.05) {
+                    ctx.beginPath();
+                    ctx.arc(0, 0, arrowRadius * 1.35, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(246, 242, 230, ${flash * 0.65})`;
+                    ctx.fill();
+                }
+
+                drawArrowShape(
+                    LANES[i].angle,
+                    arrowRadius,
+                    flash > 0.2 ? COLORS.ink : 'rgba(246, 242, 230, 0.55)',
+                    COLORS.ink,
+                    3.2
+                );
+                ctx.restore();
+            }
+
+            // 2. Scrolling Musical Arrow Notes
+            const travelDist = (h - 24) - receptorY;
+            for (const note of state.notes) {
+                if (note.hit) continue;
+
+                const timeUntilHit = note.hitTime - state.time;
+                const progress = 1 - (timeUntilHit / state.scrollDuration);
+                const ny = receptorY + (1 - progress) * travelDist;
+
+                if (ny < 8 || ny > h + 20) continue;
+
+                const nx = trackX + colW * (note.lane + 0.5);
+                const alpha = note.missed ? 0.35 : 1.0;
+
+                ctx.save();
+                ctx.globalAlpha = alpha;
+                ctx.translate(nx, ny);
+
+                drawArrowShape(
+                    LANES[note.lane].angle,
+                    arrowRadius * 0.96,
+                    COLORS.paperLight,
+                    COLORS.ink,
+                    3.8
+                );
+                ctx.restore();
+            }
+
+            // 3. Floating Comic Timing Judgments
+            for (const j of state.judgments) {
+                const jx = trackX + colW * (j.laneIndex + 0.5);
+                const jy = receptorY + 46 + j.yOffset;
+
+                ctx.save();
+                ctx.translate(jx, jy);
+                ctx.globalAlpha = Math.min(1, j.life * 1.4);
+                ctx.scale(j.scale, j.scale);
+
+                ctx.font = 'bold 18px Fredoka, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                ctx.lineWidth = 5;
+                ctx.strokeStyle = j.tier === 'miss' ? COLORS.ink : COLORS.paperLight;
+                ctx.strokeText(j.text, 0, 0);
+
+                ctx.fillStyle = j.tier === 'miss' ? COLORS.paperLight : COLORS.ink;
+                ctx.fillText(j.text, 0, 0);
+                ctx.restore();
+            }
+
+            ctx.restore();
+        }
+
+        function drawArrowShape(angle, r, fill, stroke, lineW) {
+            ctx.save();
+            ctx.rotate(angle);
+
+            ctx.beginPath();
+            ctx.moveTo(0, -r);
+            ctx.lineTo(r * 0.92, -r * 0.05);
+            ctx.lineTo(r * 0.42, -r * 0.05);
+            ctx.lineTo(r * 0.42, r * 0.88);
+            ctx.lineTo(-r * 0.42, r * 0.88);
+            ctx.lineTo(-r * 0.42, -r * 0.05);
+            ctx.lineTo(-r * 0.92, -r * 0.05);
+            ctx.closePath();
+
+            ctx.fillStyle = fill;
+            ctx.fill();
+            ctx.lineWidth = lineW;
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = stroke;
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawScenery(w, h) {
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.86);
+            skyGrad.addColorStop(0, '#cfc8b8');
+            skyGrad.addColorStop(1, '#ede8dc');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.fillStyle = 'rgba(246, 242, 230, 0.9)';
+            const cloudOffset = (state.time * 12) % (w + 200);
+            drawCloud(w - cloudOffset + 80, h * 0.16, 0.9);
+            drawCloud(((w * 0.4 + state.time * 8) % (w + 200)) - 80, h * 0.26, 0.65);
+
+            const floorY = h * 0.86;
+            ctx.fillStyle = '#c4bba8';
+            ctx.fillRect(0, floorY, w, h - floorY);
+
+            ctx.beginPath();
+            ctx.moveTo(0, floorY);
+            ctx.lineTo(w, floorY);
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = COLORS.ink;
+            ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(20, 19, 17, 0.28)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, floorY + 18);
+            ctx.lineTo(w, floorY + 18);
+            ctx.moveTo(0, floorY + 38);
+            ctx.lineTo(w, floorY + 38);
+            ctx.stroke();
+
+            if (Math.random() < 0.35) {
+                const scratchX = (Math.sin(state.time * 47) * 0.5 + 0.5) * w;
+                ctx.strokeStyle = 'rgba(20, 19, 17, 0.14)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(scratchX, 0);
+                ctx.lineTo(scratchX + (Math.random() - 0.5) * 4, h);
+                ctx.stroke();
+            }
+        }
+
+        function drawCloud(x, y, scale) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(scale, scale);
+            ctx.strokeStyle = 'rgba(20, 19, 17, 0.25)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, 24, 0, Math.PI * 2);
+            ctx.arc(22, -6, 28, 0, Math.PI * 2);
+            ctx.arc(46, 2, 22, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawHose(x1, y1, x2, y2, floorY) {
+            const cp1x = x1 + (x2 - x1) * 0.35;
+            const cp1y = floorY + 22;
+            const cp2x = x1 + (x2 - x1) * 0.65;
+            const cp2y = Math.max(y2 + 30, floorY - 10);
+
+            ctx.lineCap = 'round';
+
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, x2, y2);
+            ctx.lineWidth = 14;
+            ctx.strokeStyle = COLORS.ink;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, x2, y2);
+            ctx.lineWidth = 7;
+            ctx.strokeStyle = COLORS.paperMid;
+            ctx.stroke();
+
+            for (const pulse of state.airPulses) {
+                const t = pulse.t;
+                const mt = 1 - t;
+                const px = mt*mt*mt*x1 + 3*mt*mt*t*cp1x + 3*mt*t*t*cp2x + t*t*t*x2;
+                const py = mt*mt*mt*y1 + 3*mt*mt*t*cp1y + 3*mt*t*t*cp2y + t*t*t*y2;
+
+                ctx.beginPath();
+                ctx.arc(px, py, pulse.size, 0, Math.PI * 2);
+                ctx.fillStyle = COLORS.paperLight;
+                ctx.fill();
+                ctx.lineWidth = 3.5;
+                ctx.strokeStyle = COLORS.ink;
+                ctx.stroke();
+            }
+        }
+
+        function drawPump(x, y) {
+            ctx.save();
+            ctx.translate(x, y);
+
+            ctx.fillStyle = 'rgba(20, 19, 17, 0.25)';
+            ctx.beginPath();
+            ctx.ellipse(0, 4, 42, 10, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            const plungeOffset = state.pumpHandlePos * 56;
+            const shaftTopY = -148 + plungeOffset;
+
+            ctx.fillStyle = COLORS.pumpMetal;
+            ctx.strokeStyle = COLORS.ink;
+            ctx.lineWidth = 4;
+            ctx.fillRect(-5, shaftTopY, 10, 70);
+            ctx.strokeRect(-5, shaftTopY, 10, 70);
+
+            ctx.fillStyle = COLORS.ink;
+            ctx.beginPath();
+            ctx.roundRect(-34, shaftTopY - 12, 68, 16, 8);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = COLORS.paperLight;
+            ctx.beginPath();
+            ctx.roundRect(-24, shaftTopY - 8, 48, 4, 2);
+            ctx.fill();
+
+            ctx.fillStyle = COLORS.pumpBody;
+            ctx.beginPath();
+            ctx.roundRect(-18, -92, 36, 86, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = COLORS.paperMid;
+            ctx.fillRect(-10, -86, 6, 74);
+
+            ctx.fillStyle = COLORS.pumpMetal;
+            ctx.beginPath();
+            ctx.roundRect(-22, -98, 44, 12, 4);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = COLORS.ink;
+            ctx.beginPath();
+            ctx.roundRect(-36, -10, 72, 14, 7);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawMouse(x, y, radius, infRatio, floorY) {
+            const shadowScale = Math.max(0.35, 1 - infRatio * 0.45);
+            ctx.fillStyle = 'rgba(20, 19, 17, 0.22)';
+            ctx.beginPath();
+            ctx.ellipse(x, floorY + 4, radius * 0.85 * shadowScale, 12 * shadowScale, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.translate(x, y);
+
+            // FNF Directional Pose Tilt & Offset when hitting notes!
+            if (state.poseDir !== -1 && state.poseTimer > 0) {
+                const poseStrength = Math.min(1, state.poseTimer / 0.2);
+                if (state.poseDir === 0) {
+                    ctx.translate(-12 * poseStrength, 0);
+                    ctx.rotate(-0.11 * poseStrength);
+                } else if (state.poseDir === 1) {
+                    ctx.translate(0, 10 * poseStrength);
+                    ctx.scale(1 + 0.08 * poseStrength, 1 - 0.08 * poseStrength);
+                } else if (state.poseDir === 2) {
+                    ctx.translate(0, -12 * poseStrength);
+                    ctx.scale(1 - 0.07 * poseStrength, 1 + 0.09 * poseStrength);
+                } else if (state.poseDir === 3) {
+                    ctx.translate(12 * poseStrength, 0);
+                    ctx.rotate(0.11 * poseStrength);
+                }
+            }
+
+            if (state.inflation > 82) {
+                const shakeIntensity = ((state.inflation - 82) / 18) * 7.5;
+                ctx.translate((Math.random() - 0.5) * shakeIntensity, (Math.random() - 0.5) * shakeIntensity);
+            }
+
+            ctx.scale(state.squashX, state.squashY);
+
+            // 1. Long Rubber-Hose Black Mouse Tail
+            ctx.save();
+            ctx.beginPath();
+            const tailWag = Math.sin(state.time * (5 + infRatio * 8)) * 18;
+            ctx.moveTo(radius * 0.72, radius * 0.35);
+            ctx.bezierCurveTo(
+                radius * 1.25, radius * 0.25 + tailWag,
+                radius * 1.45, -radius * 0.35 - tailWag,
+                radius * 1.15, -radius * 0.65 + tailWag * 0.5
+            );
+            ctx.lineWidth = 5;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = COLORS.ink;
+            ctx.stroke();
+            ctx.restore();
+
+            // 2. Classic Large Vintage Light Shoes & Thin Black Legs
+            const footSpread = 0.28 + infRatio * 0.24;
+            const footY = radius * 0.85;
+            drawShoe(-radius * footSpread, footY, -0.15 - infRatio * 0.2, true);
+            drawShoe(radius * footSpread, footY, 0.15 + infRatio * 0.2, false);
+
+            // 3. Round Solid-Black Iconic Mouse Ears
+            const earBaseSize = Math.max(24, radius * 0.44);
+            const earDist = radius * 0.82;
+            const earAngle = 0.72 - infRatio * 0.12;
+            drawEar(-Math.sin(earAngle) * earDist, -Math.cos(earAngle) * earDist, earBaseSize);
+            drawEar(Math.sin(earAngle) * earDist, -Math.cos(earAngle) * earDist, earBaseSize);
+
+            // 4. Steamboat Captain's Hat perched on top!
+            drawCaptainHat(0, -radius * 0.96, Math.max(0.75, radius / 65));
+
+            // 5. Balloon-Inflated Body (Upper Black Ink + Lower Two-Button Shorts!)
+            ctx.beginPath();
+            ctx.arc(0, 0, radius, 0, Math.PI * 2);
+            ctx.fillStyle = COLORS.ink;
+            ctx.fill();
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(0, 0, radius, 0, Math.PI * 2);
+            ctx.clip();
+
+            // Lower Half: Vintage Two-Button Shorts
+            const shortsTopY = radius * 0.12;
+            ctx.fillStyle = COLORS.inkSoft;
+            ctx.fillRect(-radius, shortsTopY, radius * 2, radius * 1.1);
+
+            ctx.beginPath();
+            ctx.moveTo(-radius, shortsTopY);
+            ctx.quadraticCurveTo(0, shortsTopY + radius * 0.18, radius, shortsTopY);
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = COLORS.ink;
+            ctx.stroke();
+
+            // Two Large Vertical Oval Cream-White Buttons
+            const btnOffsetX = radius * 0.22;
+            const btnY = shortsTopY + radius * 0.34;
+            const btnW = Math.max(7, radius * 0.11);
+            const btnH = Math.max(11, radius * 0.17);
+
+            ctx.fillStyle = COLORS.paperLight;
+            ctx.strokeStyle = COLORS.ink;
+            ctx.lineWidth = 3;
+
+            ctx.beginPath();
+            ctx.ellipse(-btnOffsetX, btnY, btnW, btnH, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.ellipse(btnOffsetX, btnY, btnW, btnH, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Glossy Cel Highlight & Tension Lines
+            ctx.beginPath();
+            ctx.arc(-radius * 0.28, -radius * 0.32, radius * 0.45, Math.PI * 1.1, Math.PI * 1.48);
+            ctx.lineWidth = Math.max(4, radius * 0.06);
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = 'rgba(246, 242, 230, 0.38)';
+            ctx.stroke();
+
+            if (infRatio > 0.55) {
+                ctx.strokeStyle = `rgba(246, 242, 230, ${(infRatio - 0.55) * 0.7})`;
+                ctx.lineWidth = 3;
+                for (let k = 0; k < 6; k++) {
+                    const a = (k / 6) * Math.PI * 2 + state.time * 0.6;
+                    ctx.beginPath();
+                    ctx.moveTo(Math.cos(a) * radius * 0.68, Math.sin(a) * radius * 0.68);
+                    ctx.lineTo(Math.cos(a) * radius * 0.92, Math.sin(a) * radius * 0.92);
+                    ctx.stroke();
+                }
+            }
+
+            ctx.restore();
+
+            // Outer Bold India Ink Outline
+            ctx.beginPath();
+            ctx.arc(0, 0, radius, 0, Math.PI * 2);
+            ctx.lineWidth = 5;
+            ctx.strokeStyle = COLORS.ink;
+            ctx.stroke();
+
+            // 6. Air Valve Nozzle on Left Hip
+            ctx.save();
+            ctx.translate(-radius * 0.85, radius * 0.32);
+            ctx.rotate(-0.4);
+            ctx.fillStyle = COLORS.pumpMetal;
+            ctx.strokeStyle = COLORS.ink;
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.roundRect(-10, -7, 16, 14, 4);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            // 7. Rubber-Hose Black Arms & Classic White Cartoon Hands
+            const armAngle = 0.2 + infRatio * 0.65;
+            const leftArmPose = state.poseDir === 0 ? 0.55 : (state.poseDir === 2 ? 0.75 : 0);
+            const rightArmPose = state.poseDir === 3 ? 0.55 : (state.poseDir === 2 ? 0.75 : 0);
+            drawArm(-radius * 0.94, -radius * 0.05, -armAngle - leftArmPose, true);
+            drawArm(radius * 0.94, -radius * 0.05, armAngle + rightArmPose, false);
+
+            // 8. Classic 1928 Cream-White Widow's-Peak Face Mask & Pie-Cut Eyes
+            drawMouseFace(radius, infRatio);
+
+            // 9. Panicked Sweat Drops over 72%
+            for (const s of state.sweatDrops) {
+                const sx = Math.cos(s.angle) * (radius * s.dist);
+                const sy = Math.sin(s.angle) * (radius * s.dist);
+                ctx.save();
+                ctx.translate(sx, sy);
+                ctx.rotate(s.angle + Math.PI / 2);
+                ctx.globalAlpha = Math.max(0, s.life);
+                ctx.fillStyle = COLORS.paperLight;
+                ctx.strokeStyle = COLORS.ink;
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(0, -9);
+                ctx.quadraticCurveTo(7, 2, 0, 8);
+                ctx.quadraticCurveTo(-7, 2, 0, -9);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            ctx.restore();
+        }
+
+        function drawCaptainHat(x, y, scale) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(scale, scale);
+
+            ctx.fillStyle = COLORS.ink;
+            ctx.beginPath();
+            ctx.ellipse(0, 6, 26, 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = COLORS.paperLight;
+            ctx.strokeStyle = COLORS.ink;
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(-20, 4);
+            ctx.lineTo(-24, -10);
+            ctx.quadraticCurveTo(0, -16, 24, -10);
+            ctx.lineTo(20, 4);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = COLORS.ink;
+            ctx.fillRect(-19, -1, 38, 5);
+
+            ctx.restore();
+        }
+
+        function drawEar(ex, ey, size) {
+            ctx.save();
+            ctx.translate(ex, ey);
+
+            ctx.beginPath();
+            ctx.arc(0, 0, size, 0, Math.PI * 2);
+            ctx.fillStyle = COLORS.ink;
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(-size * 0.25, -size * 0.25, size * 0.45, Math.PI * 1.1, Math.PI * 1.5);
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = 'rgba(246, 242, 230, 0.35)';
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawShoe(fx, fy, angle, isLeft) {
+            ctx.save();
+            ctx.translate(fx, fy);
+            ctx.rotate(angle);
+
+            ctx.strokeStyle = COLORS.ink;
+            ctx.lineWidth = 7;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(0, -10);
+            ctx.lineTo(isLeft ? -4 : 4, 8);
+            ctx.stroke();
+
+            ctx.fillStyle = COLORS.shoeCream;
+            ctx.strokeStyle = COLORS.ink;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.ellipse(isLeft ? -8 : 8, 13, 21, 12, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(isLeft ? -14 : 14, 10, 6, Math.PI, Math.PI * 1.65);
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawArm(ax, ay, angle, isLeft) {
+            ctx.save();
+            ctx.translate(ax, ay);
+            ctx.rotate(angle);
+
+            const dir = isLeft ? -1 : 1;
+
+            ctx.strokeStyle = COLORS.ink;
+            ctx.lineWidth = 7;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.quadraticCurveTo(dir * 16, -12, dir * 28, 4);
+            ctx.stroke();
+
+            ctx.fillStyle = COLORS.paperLight;
+            ctx.strokeStyle = COLORS.ink;
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.arc(dir * 32, 6, 11, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(dir * 29, 2);
+            ctx.lineTo(dir * 33, 6);
+            ctx.moveTo(dir * 32, 0);
+            ctx.lineTo(dir * 36, 4);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawMouseFace(radius, infRatio) {
+            const faceScale = Math.min(1.42, 0.78 + infRatio * 0.55);
+            ctx.save();
+            ctx.translate(0, -radius * 0.24);
+            ctx.scale(faceScale, faceScale);
+
+            // 1. Classic 1928 Cream-White Widow's-Peak Face Mask
+            ctx.fillStyle = COLORS.paperLight;
+            ctx.strokeStyle = COLORS.ink;
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(0, -24);
+            ctx.bezierCurveTo(-12, -36, -34, -26, -30, -4);
+            ctx.bezierCurveTo(-42, 4, -36, 26, 0, 26);
+            ctx.bezierCurveTo(36, 26, 42, 4, 30, -4);
+            ctx.bezierCurveTo(34, -26, 12, -36, 0, -24);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 2. Classic 1928 Pie-Cut Eyes
+            const eyeSpread = 12 + infRatio * 3.5;
+            const eyeY = -8;
+            const eyeW = 6.8 + infRatio * 2.5;
+            const eyeH = 12 + infRatio * 3.5;
+
+            [-eyeSpread, eyeSpread].forEach((ex, idx) => {
+                ctx.save();
+                ctx.translate(ex, eyeY);
+
+                ctx.fillStyle = COLORS.ink;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, eyeW, eyeH, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = COLORS.paperLight;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                const sliceStart = idx === 0 ? -0.45 : -0.75;
+                const sliceEnd = idx === 0 ? 0.15 : -0.15;
+                ctx.arc(0, 0, eyeH + 1, sliceStart, sliceEnd);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.restore();
+            });
+
+            if (infRatio > 0.65) {
+                ctx.strokeStyle = COLORS.ink;
+                ctx.lineWidth = 3.5;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(-22, -23);
+                ctx.lineTo(-9, -18);
+                ctx.moveTo(22, -23);
+                ctx.lineTo(9, -18);
+                ctx.stroke();
+            }
+
+            // 3. Cute Glossy Black Oval Button Nose
+            ctx.fillStyle = COLORS.ink;
+            ctx.beginPath();
+            ctx.ellipse(0, 6, 8.5, 5.8, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = COLORS.paperLight;
+            ctx.beginPath();
+            ctx.ellipse(-2.5, 4.2, 2.8, 1.4, -0.3, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 4. Dynamic 1928 Expression Mouth
+            ctx.strokeStyle = COLORS.ink;
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+
+            if (state.poseTimer > 0 && state.poseDir !== -1) {
+                ctx.fillStyle = COLORS.ink;
+                ctx.beginPath();
+                ctx.ellipse(0, 17, 9, 7, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = COLORS.paperLight;
+                ctx.beginPath();
+                ctx.arc(0, 20, 5, Math.PI, 0);
+                ctx.fill();
+            } else if (infRatio < 0.35) {
+                ctx.beginPath();
+                ctx.arc(0, 12, 11, 0.18 * Math.PI, 0.82 * Math.PI);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(-11, 15, 3, 0, Math.PI * 2);
+                ctx.arc(11, 15, 3, 0, Math.PI * 2);
+                ctx.stroke();
+            } else if (infRatio < 0.72) {
+                ctx.fillStyle = COLORS.ink;
+                ctx.beginPath();
+                ctx.ellipse(0, 18, 6 + infRatio * 5, 5 + infRatio * 4, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = COLORS.paperLight;
+                ctx.beginPath();
+                ctx.arc(0, 20, 4, Math.PI, 0);
+                ctx.fill();
+            } else {
+                ctx.fillStyle = COLORS.paperLight;
+                ctx.beginPath();
+                ctx.roundRect(-14, 13, 28, 11, 5);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(-7, 13);
+                ctx.lineTo(-7, 24);
+                ctx.moveTo(0, 13);
+                ctx.lineTo(0, 24);
+                ctx.moveTo(7, 13);
+                ctx.lineTo(7, 24);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        function drawBurstEffects(x, y, floorY) {
+            // 1. Giant Comic "POP!" Jagged Starburst Cloud
+            if (state.burstTimer < 1.2) {
+                const alpha = Math.max(0, 1 - Math.max(0, state.burstTimer - 0.55) / 0.65);
+                ctx.save();
+                ctx.translate(x, y - 20);
+                ctx.scale(state.popCloudScale, state.popCloudScale);
+                ctx.globalAlpha = alpha;
+
+                drawStarPolygon(0, 0, 14, 135, 78, COLORS.paperLight, COLORS.ink, 6);
+                drawStarPolygon(0, 0, 14, 108, 62, COLORS.paperMid, COLORS.ink, 4);
+
+                ctx.fillStyle = COLORS.ink;
+                ctx.font = 'bold 46px Fredoka, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.lineWidth = 8;
+                ctx.strokeStyle = COLORS.paperLight;
+                ctx.strokeText('BLAM!', 0, 2);
+                ctx.fillText('BLAM!', 0, 2);
+
+                ctx.restore();
+            }
+
+            // 2. Flying Black & White Cel Confetti & Stars
+            for (const c of state.confetti) {
+                ctx.save();
+                ctx.translate(c.x, c.y);
+                ctx.rotate(c.rotation);
+                ctx.fillStyle = c.color;
+                ctx.strokeStyle = COLORS.ink;
+                ctx.lineWidth = 2;
+
+                if (c.shape === 'rect') {
+                    ctx.fillRect(-c.size / 2, -c.size / 2, c.size, c.size * 0.65);
+                    ctx.strokeRect(-c.size / 2, -c.size / 2, c.size, c.size * 0.65);
+                } else {
+                    drawStarPolygon(0, 0, 5, c.size * 0.8, c.size * 0.38, c.color, COLORS.ink, 2);
+                }
+                ctx.restore();
+            }
+
+            // 2b. Flying Captain's Hat & Two-Button Shorts!
+            for (const fc of state.flyingClothes) {
+                ctx.save();
+                ctx.translate(fc.x, fc.y);
+                ctx.rotate(fc.rot);
+                if (fc.type === 'hat') {
+                    drawCaptainHat(0, 0, 1.25);
+                } else {
+                    ctx.fillStyle = COLORS.inkSoft;
+                    ctx.strokeStyle = COLORS.ink;
+                    ctx.lineWidth = 3.5;
+                    ctx.beginPath();
+                    ctx.roundRect(-24, -14, 48, 28, 8);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = COLORS.paperLight;
+                    ctx.beginPath();
+                    ctx.ellipse(-9, 0, 5, 7, 0, 0, Math.PI * 2);
+                    ctx.ellipse(9, 0, 5, 7, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+
+            // 3. Cute Dazed 1928 Mouse Floating Down with a Parachute!
+            if (state.parachuteMouse && state.burstTimer > 0.35) {
+                const pm = state.parachuteMouse;
+                const clampedY = Math.min(floorY - 26, pm.y);
+
+                ctx.save();
+                ctx.translate(pm.x, clampedY);
+
+                if (clampedY < floorY - 30) {
+                    ctx.strokeStyle = COLORS.ink;
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.moveTo(-26, -42);
+                    ctx.lineTo(-10, -14);
+                    ctx.moveTo(26, -42);
+                    ctx.lineTo(10, -14);
+                    ctx.moveTo(0, -45);
+                    ctx.lineTo(0, -14);
+                    ctx.stroke();
+
+                    ctx.fillStyle = COLORS.paperLight;
+                    ctx.strokeStyle = COLORS.ink;
+                    ctx.lineWidth = 3.5;
+                    ctx.beginPath();
+                    ctx.arc(0, -42, 30, Math.PI, 0);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                }
+
+                // Little Dazed 1928 Mouse Head
+                drawEar(-15, -16, 10);
+                drawEar(15, -16, 10);
+
+                ctx.fillStyle = COLORS.ink;
+                ctx.strokeStyle = COLORS.ink;
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.arc(0, 0, 19, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Cream Face Patch
+                ctx.fillStyle = COLORS.paperLight;
+                ctx.beginPath();
+                ctx.ellipse(0, 3, 14, 12, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Dizzy X Eyes
+                ctx.strokeStyle = COLORS.ink;
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(-8, -3); ctx.lineTo(-3, 2);
+                ctx.moveTo(-3, -3); ctx.lineTo(-8, 2);
+                ctx.moveTo(3, -3); ctx.lineTo(8, 2);
+                ctx.moveTo(8, -3); ctx.lineTo(3, 2);
+                ctx.stroke();
+
+                // Little Wavy Smile
+                ctx.beginPath();
+                ctx.arc(0, 7, 5, 0.1 * Math.PI, 0.9 * Math.PI);
+                ctx.stroke();
+
+                // Orbiting Cartoon Stars above head
+                for (let s = 0; s < 3; s++) {
+                    const sa = state.time * 4 + (s * Math.PI * 2) / 3;
+                    const sx = Math.cos(sa) * 24;
+                    const sy = -24 + Math.sin(sa) * 6;
+                    drawStarPolygon(sx, sy, 5, 6, 3, COLORS.paperLight, COLORS.ink, 1.5);
+                }
+
+                ctx.restore();
+            }
+        }
+
+        function drawStarPolygon(cx, cy, spikes, outerRadius, innerRadius, fill, stroke, lineW) {
+            let rot = (Math.PI / 2) * 3;
+            let x = cx;
+            let y = cy;
+            const step = Math.PI / spikes;
+
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - outerRadius);
+            for (let i = 0; i < spikes; i++) {
+                x = cx + Math.cos(rot) * outerRadius;
+                y = cy + Math.sin(rot) * outerRadius;
+                ctx.lineTo(x, y);
+                rot += step;
+
+                x = cx + Math.cos(rot) * innerRadius;
+                y = cy + Math.sin(rot) * innerRadius;
+                ctx.lineTo(x, y);
+                rot += step;
+            }
+            ctx.lineTo(cx, cy - outerRadius);
+            ctx.closePath();
+            ctx.fillStyle = fill;
+            ctx.fill();
+            ctx.lineWidth = lineW;
+            ctx.strokeStyle = stroke;
+            ctx.stroke();
+        }
+
+        /**
+         * ============================================================================
+         * 7. MAIN ANIMATION LOOP (Started on window.onload)
+         * ============================================================================
+         */
+        function gameLoop(now) {
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+
+            update(dt);
+            draw();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.onload = function () {
+            resizeCanvas();
+            updateUI();
+            lastTime = performance.now();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
